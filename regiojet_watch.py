@@ -873,6 +873,7 @@ def _sold_out(w, st, force=False):
     else:
         state = dict(st)
         state["free"] = {}
+    state["sold_out"] = True
     print(f"[{w['name']}] trieda je vypredaná.")
     return state, info
 
@@ -935,6 +936,10 @@ def check_watch(w, st, force=False):
                    "; ".join(f"vozeň {c}: {_fmt(s) if len(s) <= 15 else str(len(s)) + ' miest'}"
                              for c, s in now), w["link"], ping=True)
     else:
+        if old.get("sold_out"):
+            # trieda bola vypredana a je znova dostupna: oznam sledovane sedadla (v odpovedi uz su data)
+            notify(f"{name}: trieda je opäť dostupná", describe(w, rel, info, unknown, meta),
+                   w["link"], ping=False)
         for car, seats in sorted(rel.items(), key=lambda x: _car_key(x[0])):
             new = seats - set(old.get("free", {}).get(str(car), []))
             if new:
