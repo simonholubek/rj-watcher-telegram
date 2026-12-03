@@ -77,3 +77,20 @@ jobs:
                 -d "{\"content\":\"**${MSG}**\"}" "$DISCORD_WEBHOOK_URL" > /dev/null || true
             fi
           fi
+
+      - name: Oznam zastavenie behu
+        if: cancelled()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          MSG="Sledovanie zastavené: beh bol zrušený (ručne alebo ho ukončil GitHub). Ak to nebolo zámerne, spustite workflow cez Run workflow."
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -m 15 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${MSG}" > /dev/null || true
+          fi
+          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+            curl -s -m 15 -H "Content-Type: application/json" -H "User-Agent: regiojet-watcher" \
+              -d "{\"content\":\"**${MSG}**\"}" "$DISCORD_WEBHOOK_URL" > /dev/null || true
+          fi
