@@ -34,6 +34,12 @@
   },
   "3/12 TEST": {
    "free": {},
+   "signature": "{\"c\": null, \"f\": 372825000, \"i\": {}, \"k\": \"C1\", \"m\": \"all\", \"r\": 8898869586, \"s\": {}, \"t\": 1841058002, \"x\": {}}",
+   "warned_class": false,
+   "warned_layout": []
+  },
+  "3/12 TEST SINGLES": {
+   "free": {},
    "signature": "{\"c\": null, \"f\": 372825000, \"i\": {}, \"k\": \"C1\", \"m\": \"singles\", \"r\": 8898869586, \"s\": {}, \"t\": 1841058002, \"x\": {}}",
    "warned_class": false,
    "warned_layout": []
