@@ -86,6 +86,15 @@ python3 regiojet_watch.py --once
 ```
 `--discover` vypíše vozne, ich typ, rozpoznané samostatné sedadlá, sedadlá pri stole a uloží `layout_*.svg`.
 
+## Telegram namiesto Discordu (alebo popri ňom)
+Skript posiela upozornenia na Telegram, ak sú nastavené secrety `TELEGRAM_BOT_TOKEN` a `TELEGRAM_CHAT_ID`. Discord (`DISCORD_WEBHOOK_URL`) je voliteľný; funguje aj jeden, aj obidva naraz.
+1. V Telegrame otvorte `@BotFather`, napíšte `/newbot`, zvoľte názov a dostanete **token** (`123456:ABC...`).
+2. Otvorte svojho nového bota a pošlite mu hocijakú správu (napr. `ahoj`).
+3. V prehliadači otvorte `https://api.telegram.org/bot<TOKEN>/getUpdates` (za `<TOKEN>` dajte svoj token). V odpovedi nájdite `"chat":{"id":123456789` – to číslo je **chat id**.
+4. GitHub → Settings → Secrets and variables → Actions → pridajte `TELEGRAM_BOT_TOKEN` a `TELEGRAM_CHAT_ID`.
+5. Upozornenia s pingom prídu so zvukom (🔔), informatívne správy („sledovanie spustené") potichu.
+Token ani chat id nevkladajte do súborov ani screenshotov.
+
 ## 6. Zastavenie
 Actions → watch → zrušte beh a vypnite workflow (`⋯` → Disable workflow), alebo zmažte repozitár.
 
