@@ -23,13 +23,15 @@ Pouzitie:
   python3 regiojet_watch.py --loop 20400 300    # kontrola kazdych 300 s, spolu 20400 s (GitHub Actions)
 
 Premenne prostredia:
-  DISCORD_WEBHOOK_URL  (povinne pre upozornenia; NIKDY ho nevkladajte do suborov v repozitari)
+  TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID  (upozornenia na Telegram; NIKDY ich nevkladajte do suborov)
+  DISCORD_WEBHOOK_URL  (upozornenia na Discord; volitelne, moze byt aj spolu s Telegramom)
   DISCORD_MENTION      (volitelne; predvolene @everyone)
   NTFY_TOPIC           (volitelne; zaloha cez ntfy.sh)
   INTERVAL_SECONDS     (lokalny rezim; predvolene 300)
   CONFIG_FROM_GIT=1    (config sa pred kazdou kontrolou nacita z gitu - zmeny prejdu do ~5 minut)
   ANNOUNCE_START=0     (pri starte behu sa spoje neoznamuju; predvolene 1 = oznamia sa)
 """
+import html
 import json
 import math
 import os
@@ -50,6 +52,8 @@ STATE_FILE = os.environ.get("STATE_FILE", "state.json")
 
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 DISCORD_MENTION = os.environ.get("DISCORD_MENTION") or "@everyone"
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 INTERVAL_SECONDS = int(os.environ.get("INTERVAL_SECONDS", "300"))
 
@@ -76,12 +80,32 @@ class ConfigError(Exception):
 
 # ---------------------------------------------------------------- upozornenia
 def notify(title, msg, url=None, ping=True, timeout=15):
-    """ping=True pridá zmienku (DISCORD_MENTION); informativne spravy chodia bez nej."""
+    """Posle upozornenie na Telegram a/alebo Discord (podla nastavenych premennych).
+    ping=True: Discord prida zmienku (DISCORD_MENTION), Telegram posle bezny zvuk. ping=False:
+    informativna sprava (Discord bez zmienky, Telegram potichu)."""
     text = (f"{DISCORD_MENTION} " if ping else "") + f"**{title}**\n{msg}"
     if url:
         text += f"\n{url}"
     print(f"[upozornenie] {title}: {msg}")
+    sent = False
+    if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
+        sent = True
+        bell = "\U0001F514 " if ping else ""
+        tg = (f"{bell}<b>{html.escape(title)}</b>\n{html.escape(msg)}"
+              + (f"\n{html.escape(url)}" if url else ""))
+        try:
+            r = requests.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                json={"chat_id": TELEGRAM_CHAT_ID, "text": tg[:4000], "parse_mode": "HTML",
+                      "disable_web_page_preview": True, "disable_notification": not ping},
+                timeout=timeout,
+            )
+            if not r.ok:
+                print("Telegram chyba:", r.status_code, r.text[:200])
+        except Exception as e:
+            print("Telegram notifikacia zlyhala:", type(e).__name__)   # bez URL (obsahuje token)
     if DISCORD_WEBHOOK_URL:
+        sent = True
         try:
             r = requests.post(
                 DISCORD_WEBHOOK_URL,
@@ -92,19 +116,21 @@ def notify(title, msg, url=None, ping=True, timeout=15):
             if not r.ok:
                 print("Discord chyba:", r.status_code, r.text[:200])
         except Exception as e:
-            print("Discord notifikacia zlyhala:", e)
+            print("Discord notifikacia zlyhala:", type(e).__name__)
     if NTFY_TOPIC:
+        sent = True
         try:
             requests.post(
                 f"https://ntfy.sh/{NTFY_TOPIC}",
                 data=(msg + (f"\n{url}" if url else "")).encode("utf-8"),
                 headers={"Title": title.encode("utf-8"), "Priority": "high", "Tags": "train"},
-                timeout=15,
+                timeout=timeout,
             )
         except Exception as e:
-            print("ntfy notifikacia zlyhala:", e)
-    if not DISCORD_WEBHOOK_URL and not NTFY_TOPIC:
-        print("[Ziadny kanal na upozornenia nie je nastaveny - nastavte DISCORD_WEBHOOK_URL]")
+            print("ntfy notifikacia zlyhala:", type(e).__name__)
+    if not sent:
+        print("[Ziadny kanal na upozornenia nie je nastaveny - nastavte TELEGRAM_BOT_TOKEN a "
+              "TELEGRAM_CHAT_ID, alebo DISCORD_WEBHOOK_URL]")
 
 
 # --------------------------------------------------------------- konfiguracia
