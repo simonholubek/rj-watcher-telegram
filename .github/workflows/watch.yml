@@ -39,6 +39,8 @@ jobs:
           CONFIG_FROM_GIT: "1"
           # "sledovanie spustene" pri starte iba pri RUCNOM spusteni (nie pri automatickom retazeni)
           ANNOUNCE_START: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.chained != 'true' && '1' || '0' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
 
@@ -59,11 +61,19 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           if ! gh workflow run watch.yml --repo "${{ github.repository }}" -f chained=true; then
             # dalsi beh sa nepodarilo spustit (napr. workflow je vypnuty) -> sledovanie konci
-            curl -s -m 15 -H "Content-Type: application/json" -H "User-Agent: regiojet-watcher" \
-              -d '{"content":"**Sledovanie zastavené**\nĎalší beh sa nepodarilo spustiť (workflow je pravdepodobne vypnutý). Sledovanie skončilo."}' \
-              "$DISCORD_WEBHOOK_URL" || true
+            MSG="Sledovanie zastavené: ďalší beh sa nepodarilo spustiť (workflow je pravdepodobne vypnutý). Sledovanie skončilo."
+            if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+              curl -s -m 15 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${MSG}" > /dev/null || true
+            fi
+            if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+              curl -s -m 15 -H "Content-Type: application/json" -H "User-Agent: regiojet-watcher" \
+                -d "{\"content\":\"**${MSG}**\"}" "$DISCORD_WEBHOOK_URL" > /dev/null || true
+            fi
           fi
