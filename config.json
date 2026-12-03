@@ -15,15 +15,8 @@
       "enabled": false
     },
     {
-      "name": "3/12 TEST SINGLES",
-      "url": "https://regiojet.sk/reservation/fare/there?routeId=8898869586&fromStationId=372825000&toStationId=1841058002&tariffs=CZECH_STUDENT_PASS_26",
-      "class": "relax",
-      "mode": "singles",
-      "enabled": true
-    },
-    {
-      "name": "3/12 TEST",
-      "url": "https://regiojet.sk/reservation/fare/there?routeId=8898869586&fromStationId=372825000&toStationId=1841058002&tariffs=CZECH_STUDENT_PASS_26",
+      "name": "4/12 TEST",
+      "url": "https://regiojet.sk/reservation/fare/there?routeId=8898869608&fromStationId=372825000&toStationId=1841058002&tariffs=CZECH_STUDENT_PASS_26",
       "class": "relax",
       "mode": "all",
       "enabled": true
