@@ -1036,8 +1036,10 @@ def loop(duration, interval):
                ping=False, timeout=5)
         sys.exit(130)
 
-    signal.signal(signal.SIGINT, stopped)
-    signal.signal(signal.SIGTERM, stopped)
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        # lokalne (Ctrl+C); v GitHub Actions to oznami samostatny krok workflowu (if: cancelled())
+        signal.signal(signal.SIGINT, stopped)
+        signal.signal(signal.SIGTERM, stopped)
     while True:
         try:
             attempted, ok = run_check(cache)
